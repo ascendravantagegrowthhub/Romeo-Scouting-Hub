@@ -28,7 +28,9 @@ export default function Privacy() {
       <p>We store this data only to run the service, we do not transfer it to third parties except the service providers listed below that are needed to operate the app, and we do not use it for advertising or to build profiles of you.</p>
 
       <h2>Business contact information we collect from the web</h2>
-      <p>To help you find prospects, the app reads publicly available pages of online stores (such as contact and about pages) and collects business contact emails and descriptive details such as product names. This information is processed in your session and kept in your browser. If you are the owner of a store and want your details excluded, email us and we will help you opt out.</p>
+      <p>To help you find prospects, the app reads publicly available pages of online stores (such as contact and about pages) and collects business contact emails, publicly listed business phone and WhatsApp numbers, and descriptive details such as product names. This information is processed in your session and kept in your browser. If you are the owner of a store and want your details excluded, email us and we will help you opt out.</p>
+
+      <p>Romeo Hub does not send WhatsApp messages for you and does not check numbers against WhatsApp. It prepares a message that opens in your own WhatsApp, and you decide whether to send it.</p>
 
       <h2>Service providers</h2>
       <p>We use trusted providers to run the service, and they only receive what they need:</p>

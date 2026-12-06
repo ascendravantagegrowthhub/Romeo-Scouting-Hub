@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Outreach from "./Outreach";
+import WhatsApp from "./WhatsApp";
 
 const STAGES = ["new", "contacted", "replied", "won", "skip"];
 const CFG = { niche: "", mode: "existing", provider: "serper", depth: 1, country: "us", autoScan: true };
@@ -93,7 +94,7 @@ export default function Scout() {
           const r = await api("/api/scan", { domains: [d] });
           const res = r.results?.[0];
           if (!res) throw new Error(r.error || "No result");
-          patch(d, { scan: res.error && !res.isShopify ? "error" : "done", isShopify: res.isShopify, site: res.site || d, title: res.title, emails: res.emails, email: res.emails[0] || "", profile: res.profile, score: res.score, error: res.error || "" });
+          patch(d, { scan: res.error && !res.isShopify ? "error" : "done", isShopify: res.isShopify, site: res.site || d, title: res.title, emails: res.emails, email: res.emails[0] || "", profile: res.profile, score: res.score, wa: res.wa || "", phone: res.phones?.[0]?.num || "", error: res.error || "" });
         } catch (e) { patch(d, { scan: "error", error: String(e.message || e) }); }
         done++; setProg({ done, total: todo.length });
       }
@@ -124,8 +125,8 @@ export default function Scout() {
   }
 
   function exportCsv() {
-    const rows = [["domain", "site", "shopify", "email", "all_emails", "name", "niche", "stage"],
-      ...leadsRef.current.map((l) => [l.domain, l.site, l.isShopify ? "yes" : "no", l.email, (l.emails || []).join(" "), l.name, l.niche, l.stage])];
+    const rows = [["domain", "site", "shopify", "email", "all_emails", "whatsapp", "phone", "name", "niche", "stage"],
+      ...leadsRef.current.map((l) => [l.domain, l.site, l.isShopify ? "yes" : "no", l.email, (l.emails || []).join(" "), l.wa, l.phone, l.name, l.niche, l.stage])];
     const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -143,7 +144,7 @@ export default function Scout() {
   return (
     <div className="wrap">
       <nav role="tablist">
-        {[["find", "Find stores"], ["import", "Import links"], ["leads", "Leads"], ["out", "Outreach"]].map(([k, l]) => (
+        {[["find", "Find stores"], ["import", "Import links"], ["leads", "Leads"], ["out", "Outreach"], ["wa", "WhatsApp"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}{k === "leads" && <span className="n">{leads.length}</span>}</button>
         ))}
       </nav>
@@ -216,7 +217,7 @@ export default function Scout() {
         </div>
         <div className="card tw">
           {shown.length ? (<table>
-            <thead><tr><th>Store</th><th>Score</th><th>Status</th><th>Email</th><th>Name</th><th>Stage</th><th></th></tr></thead>
+            <thead><tr><th>Store</th><th>Score</th><th>Status</th><th>Email</th><th>Name</th><th>Phone</th><th>Stage</th><th></th></tr></thead>
             <tbody>{shown.map((l) => { const [s, k] = status(l); return (
               <tr key={l.domain}>
                 <td><a className="dom" href={"https://" + (l.site || l.domain)} target="_blank" rel="noopener noreferrer">{l.site || l.domain}</a>{l.title && <div style={{ fontSize: 12, color: "var(--mute)" }}>{l.title.slice(0, 48)}</div>}</td>
@@ -224,12 +225,14 @@ export default function Scout() {
                 <td><span className={"badge " + k} title={l.error}>{s}</span></td>
                 <td><input list={"em-" + l.domain} value={l.email} onChange={(e) => patch(l.domain, { email: e.target.value.trim() })} placeholder="email" /><datalist id={"em-" + l.domain}>{(l.emails || []).map((e) => <option key={e} value={e} />)}</datalist></td>
                 <td><input value={l.name} onChange={(e) => patch(l.domain, { name: e.target.value })} placeholder="first name" /></td>
+                <td style={{ fontSize: 12 }}>{l.wa ? <span className="badge ok" title="The store lists this WhatsApp number">WA {l.wa}</span> : l.phone || ""}</td>
                 <td><select value={l.stage} onChange={(e) => patch(l.domain, { stage: e.target.value })}>{STAGES.map((x) => <option key={x}>{x}</option>)}</select></td>
                 <td><button className="b g" aria-label={"Delete " + l.domain} onClick={() => commit(leadsRef.current.filter((x) => x.domain !== l.domain))}>✕</button></td>
               </tr>); })}</tbody></table>) : <div className="empty">Nothing here yet. Find stores or import a list.</div>}
         </div>
       </>)}
 
+      {tab === "wa" && <WhatsApp leads={leads} patch={patch} isBlocked={isBlocked} />}
       {tab === "out" && <Outreach leads={leads} patch={patch} isBlocked={isBlocked} suppress={suppress} setSuppress={setSuppress} />}
     </div>
   );

@@ -22,6 +22,9 @@ export default function Terms() {
         <li>You must respect Google’s and Gmail’s terms and policies, and keep sending volumes reasonable. Romeo Hub enforces a daily limit to help protect your account.</li>
       </ul>
 
+      <h2>WhatsApp</h2>
+      <p>WhatsApp messages are opened in your own WhatsApp account and sent by you. You are responsible for following WhatsApp’s terms and business policies and the laws on contacting businesses, for not sending bulk or unwanted messages, and for stopping when someone asks.</p>
+
       <h2>Gmail connection</h2>
       <p>Connecting Gmail is optional. It lets Romeo Hub send messages you approve. You can disconnect at any time in the Outreach tab or from your Google account permissions page.</p>
 
