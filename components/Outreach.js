@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const DEF = { offer: "", signature: "", optout: "If this isn’t relevant, just reply “no” and I won’t email again.", tone: "friendly", langMode: "auto", gap: "normal" };
+const DEF = { offer: "", signature: "", optout: "If this isn’t relevant, just reply “no” and I won’t email again.", tone: "friendly", langMode: "auto", gap: "normal", baseEmail: "" };
 const DAY = 864e5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = async (path, body) => {
@@ -49,10 +49,17 @@ export default function Outreach({ leads, patch, isBlocked, suppress, setSuppres
   const compose = (body, translatedOptout) => [body.trim(), s.signature.trim(), (s.langMode === "auto" && translatedOptout ? translatedOptout : s.optout).trim()].filter(Boolean).join("\n\n");
   const setDraft = (l, f) => patch(l.domain, { draft: { ...(leadsRef.current.find((x) => x.domain === l.domain)?.draft || {}), ...f } });
 
+  async function makeBase() {
+    if (s.offer.trim().length < 15) return setMsg("Fill in what you offer first.");
+    setMsg("Writing your base draft…");
+    try { const d = await post("/api/draft", { mode: "base", channel: "email", offer: s.offer, tone: s.tone }); setS((x) => ({ ...x, baseEmail: d.body })); setMsg("Base draft ready. Edit it to sound like you."); }
+    catch (e) { setMsg(e.message); }
+  }
+
   async function draftOne(l) {
     setDraft(l, { status: "drafting", error: "" });
     try {
-      const d = await post("/api/draft", { domain: l.site || l.domain, name: l.name, niche: l.niche, title: l.title, profile: l.profile, offer: s.offer, tone: s.tone, langMode: s.langMode, optout: s.optout });
+      const d = await post("/api/draft", { domain: l.site || l.domain, name: l.name, niche: l.niche, title: l.title, profile: l.profile, offer: s.offer, tone: s.tone, langMode: s.langMode, optout: s.optout, base: s.baseEmail });
       setDraft(l, { status: "ready", subject: d.subject, body: compose(d.body, d.optout), angle: d.angle, error: "" });
     } catch (e) { setDraft(l, { status: "error", error: e.message }); }
   }
@@ -129,6 +136,10 @@ export default function Outreach({ leads, patch, isBlocked, suppress, setSuppres
         <p className="h">Drafts are built from what you say here plus what each store sells. Be specific: the better the offer, the better the hook.</p>
         <label htmlFor="of">What do you offer?</label>
         <textarea id="of" value={s.offer} onChange={(e) => setS({ ...s, offer: e.target.value })} placeholder="e.g. I rewrite product pages for Shopify stores so they convert better. I’ll do one page for free to show the difference." />
+        <label htmlFor="be">Your base message (the first draft every store’s email is built from)</label>
+        <textarea id="be" style={{ minHeight: 150 }} value={s.baseEmail} onChange={(e) => setS({ ...s, baseEmail: e.target.value })} placeholder={"Hi {{name}},\n\n[STORE-SPECIFIC DETAIL]\n\nI help Shopify stores…\n\nWant me to send the rest?"} />
+        <button className="b g" onClick={makeBase}>Draft it for me</button>
+        <p className="h" style={{ margin: "0 0 6px" }}>Your wording stays. For each store, Romeo Hub adds one true detail about that store, adapts a sentence or two, and translates it if needed. Leave empty to let the AI write from your offer alone.</p>
         <div className="row">
           <div><label htmlFor="sg">Signature (name, business, address)</label><textarea id="sg" style={{ minHeight: 70 }} value={s.signature} onChange={(e) => setS({ ...s, signature: e.target.value })} placeholder={"Romeo\nAscendra Vantage\n12 Example St, City"} /></div>
           <div><label htmlFor="lg">Language</label><select id="lg" value={s.langMode} onChange={(e) => setS({ ...s, langMode: e.target.value })}><option value="auto">Auto: write in each store’s language</option><option value="en">Always English</option></select>

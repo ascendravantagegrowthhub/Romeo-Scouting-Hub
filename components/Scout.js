@@ -94,7 +94,7 @@ export default function Scout() {
           const r = await api("/api/scan", { domains: [d] });
           const res = r.results?.[0];
           if (!res) throw new Error(r.error || "No result");
-          patch(d, { scan: res.error && !res.isShopify ? "error" : "done", isShopify: res.isShopify, site: res.site || d, title: res.title, emails: res.emails, email: res.emails[0] || "", profile: res.profile, score: res.score, wa: res.wa || "", phone: res.phones?.[0]?.num || "", error: res.error || "" });
+          patch(d, { scan: res.error && !res.isShopify ? "error" : "done", isShopify: res.isShopify, site: res.site || d, title: res.title, emails: res.emails, email: res.emails[0] || "", profile: res.profile, score: res.score, wa: res.wa || "", phone: res.phones?.[0]?.num || "", phones: (res.phones || []).map((p) => p.num), error: res.error || "" });
         } catch (e) { patch(d, { scan: "error", error: String(e.message || e) }); }
         done++; setProg({ done, total: todo.length });
       }
@@ -126,7 +126,7 @@ export default function Scout() {
 
   function exportCsv() {
     const rows = [["domain", "site", "shopify", "email", "all_emails", "whatsapp", "phone", "name", "niche", "stage"],
-      ...leadsRef.current.map((l) => [l.domain, l.site, l.isShopify ? "yes" : "no", l.email, (l.emails || []).join(" "), l.wa, l.phone, l.name, l.niche, l.stage])];
+      ...leadsRef.current.map((l) => [l.domain, l.site, l.isShopify ? "yes" : "no", l.email, (l.emails || []).join(" "), l.wa, (l.phones || [l.phone]).filter(Boolean).join(" "), l.name, l.niche, l.stage])];
     const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -232,7 +232,7 @@ export default function Scout() {
         </div>
       </>)}
 
-      {tab === "wa" && <WhatsApp leads={leads} patch={patch} isBlocked={isBlocked} />}
+      {tab === "wa" && <WhatsApp leads={leads} patch={patch} isBlocked={isBlocked} onScan={runQueue} queuedCount={leads.filter((l) => l.scan === "queued").length} scanning={running} prog={prog} />}
       {tab === "out" && <Outreach leads={leads} patch={patch} isBlocked={isBlocked} suppress={suppress} setSuppress={setSuppress} />}
     </div>
   );
